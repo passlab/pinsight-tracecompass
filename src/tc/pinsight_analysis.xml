@@ -1273,7 +1273,26 @@
 		<definedValue name="MPI_STATE_IN_INIT"         value="10901" />
 		<definedValue name="MPI_STATE_IN_FINALIZE"     value="10902" />
 		<definedValue name="MPI_STATE_IN_P2P"          value="10910" />
-		<definedValue name="MPI_STATE_IN_COLLECTIVE"   value="10920" />
+		<!-- one state per collective call (10920-10927); all share the
+		     collective color in the view so they read as one family -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Barrier"   value="10920" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce"    value="10921" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allreduce" value="10922" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Bcast"     value="10923" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Gather"    value="10924" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allgather" value="10925" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scatter"   value="10926" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoall"  value="10927" />
+		<!-- second collective bank (10940+): 10930 is taken by WAIT -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Gatherv"              value="10940" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scatterv"             value="10941" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allgatherv"           value="10942" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoallv"            value="10943" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoallw"            value="10944" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce_scatter"       value="10945" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce_scatter_block" value="10946" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scan"                 value="10947" />
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Exscan"               value="10948" />
 		<definedValue name="MPI_STATE_IN_WAIT"         value="10930" />
 
 		<location id="MPIRank">
@@ -1314,28 +1333,55 @@
 		</eventHandler>
 		<!-- Collectives -->
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Barrier_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Barrier" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Reduce_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Reduce" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Allreduce_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Allreduce" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Bcast_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Bcast" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Gather_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Gather" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Allgather_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Allgather" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Scatter_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Scatter" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Alltoall_begin">
-			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE" /></stateChange>
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Alltoall" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Gatherv_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Gatherv" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Scatterv_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Scatterv" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Allgatherv_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Allgatherv" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Alltoallv_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Alltoallv" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Alltoallw_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Alltoallw" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Reduce_scatter_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Reduce_scatter" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Reduce_scatter_block_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Reduce_scatter_block" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Scan_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Scan" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Exscan_begin">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_IN_COLLECTIVE_Exscan" /></stateChange>
 		</eventHandler>
 		<!-- Completion: Wait, Waitall -->
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Wait_begin">
@@ -1397,6 +1443,33 @@
 			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
 		</eventHandler>
 		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Waitall_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Gatherv_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Scatterv_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Allgatherv_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Alltoallv_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Alltoallw_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Reduce_scatter_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Reduce_scatter_block_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Scan_end">
+			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
+		</eventHandler>
+		<eventHandler eventName="pmpi_pinsight_lttng_ust:MPI_Exscan_end">
 			<stateChange><stateAttribute type="location" value="MPIRankThread" /><stateValue type="int" value="$MPI_STATE_NOT_IN_MPI" /></stateChange>
 		</eventHandler>
 	</stateProvider>
@@ -1552,7 +1625,25 @@
 		<definedValue name="MPI_STATE_IN_INIT"        value="10901" color="#20B2AA" /> <!-- light seagreen -->
 		<definedValue name="MPI_STATE_IN_FINALIZE"    value="10902" color="#2E8B57" /> <!-- seagreen -->
 		<definedValue name="MPI_STATE_IN_P2P"         value="10910" color="#1E90FF" /> <!-- dodgerblue -->
-		<definedValue name="MPI_STATE_IN_COLLECTIVE"  value="10920" color="#FF8C00" /> <!-- darkorange -->
+		<!-- per-collective states: same darkorange family color, distinct
+		     names so the tooltip/legend shows WHICH collective -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Barrier"   value="10920" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce"    value="10921" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allreduce" value="10922" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Bcast"     value="10923" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Gather"    value="10924" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allgather" value="10925" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scatter"   value="10926" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoall"  value="10927" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Gatherv"              value="10940" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scatterv"             value="10941" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Allgatherv"           value="10942" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoallv"            value="10943" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Alltoallw"            value="10944" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce_scatter"       value="10945" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Reduce_scatter_block" value="10946" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Scan"                 value="10947" color="#FF8C00" /> <!-- darkorange -->
+		<definedValue name="MPI_STATE_IN_COLLECTIVE_Exscan"               value="10948" color="#FF8C00" /> <!-- darkorange -->
 		<definedValue name="MPI_STATE_IN_WAIT"        value="10930" color="#8B0000" /> <!-- dark red -->
 
 		<!-- =============================================================================================== -->
