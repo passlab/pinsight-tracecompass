@@ -40,23 +40,89 @@ class Event:
 def _to_ns(h, mi, s, f):
     return ((int(h)*3600+int(mi)*60+int(s))*1_000_000_000)+int(f)
 
-def events(trace_dirs, babeltrace="babeltrace2"):
-    """Yield Event for every PInsight event across the given trace dirs,
-    time-ordered (babeltrace2 merges multiple inputs by timestamp)."""
+def _events_one(trace_dirs, babeltrace="babeltrace2"):
+    """Sequential path: one babeltrace2 over the given dirs (merged stream)."""
     proc = subprocess.Popen([babeltrace] + list(trace_dirs),
                             stdout=subprocess.PIPE, stderr=subprocess.DEVNULL,
                             text=True, bufsize=1<<20)
-    for line in proc.stdout:
-        tm = _ts_re.match(line)
-        if not tm: continue
-        em = _ev_re.search(line)
-        if not em: continue
-        hm = _host_re.search(line)
-        yield Event(t_ns=_to_ns(*tm.groups()),
-                    host=hm.group(1) if hm else "",
-                    provider=em.group(1), name=em.group(2),
-                    fields=dict(_fld_re.findall(line)))
-    proc.wait()
+    try:
+        for line in proc.stdout:
+            tm = _ts_re.match(line)
+            if not tm: continue
+            em = _ev_re.search(line)
+            if not em: continue
+            hm = _host_re.search(line)
+            yield Event(t_ns=_to_ns(*tm.groups()),
+                        host=hm.group(1) if hm else "",
+                        provider=em.group(1), name=em.group(2),
+                        fields=dict(_fld_re.findall(line)))
+    finally:
+        # No orphaned decoders: kill on abnormal exit (harmless after normal
+        # completion). Workers convert SIGTERM to SystemExit so this runs.
+        proc.kill()
+        proc.wait()
+
+# ---------------- parallel decode (default) --------------------------------
+# babeltrace2 decode + regex parse dominate analysis wall time. Each trace dir
+# is decoded/parsed in its OWN worker process (batched tuples over a bounded
+# queue), and the parent heap-merges the per-dir streams by timestamp. Each
+# single dir's stream is already time-ordered, so the merged stream is
+# IDENTICAL to the sequential one — analyses need no changes and results are
+# byte-identical by construction.
+#   Worker count: PEAM_PAR env if set, else min(#dirs, cpu/2); <=1 dir or
+#   PEAM_PAR=1 falls back to the sequential path.
+_BATCH = 4096
+
+def _decode_worker(dirs, babeltrace, q):
+    import signal
+    signal.signal(signal.SIGTERM, lambda *_: sys.exit(1))  # run finallys
+    try:
+        batch = []
+        for ev in _events_one(dirs, babeltrace):
+            batch.append((ev.t_ns, ev.host, ev.provider, ev.name, ev.fields))
+            if len(batch) >= _BATCH:
+                q.put(batch); batch = []
+        if batch: q.put(batch)
+    finally:
+        q.put(None)                       # sentinel: this worker is done
+
+def _queue_stream(q):
+    while True:
+        batch = q.get()
+        if batch is None: return
+        for t in batch:
+            yield t
+
+def events(trace_dirs, babeltrace="babeltrace2", parallel=None):
+    """Yield Event for every PInsight event across the given trace dirs,
+    time-ordered. Decodes dirs in parallel by default (see above);
+    parallel=1 forces the sequential single-babeltrace2 path."""
+    import os as _os, heapq
+    dirs = list(trace_dirs)
+    if parallel is None:
+        parallel = int(_os.environ.get("PEAM_PAR", 0)) or \
+                   max(1, min(len(dirs), (_os.cpu_count() or 8) // 2))
+    if parallel <= 1 or len(dirs) <= 1:
+        yield from _events_one(dirs, babeltrace)
+        return
+    import multiprocessing as mp
+    ctx = mp.get_context("fork")
+    n = min(parallel, len(dirs))
+    groups = [dirs[i::n] for i in range(n)]   # round-robin; each worker's own
+    qs, procs = [], []                        # babeltrace2 merge keeps its
+    try:                                      # sub-stream time-ordered
+        for g in groups:
+            q = ctx.Queue(maxsize=8)      # bounded: backpressure, ~modest RAM
+            p = ctx.Process(target=_decode_worker, args=(g, babeltrace, q),
+                            daemon=True)
+            p.start(); qs.append(q); procs.append(p)
+        for t in heapq.merge(*(_queue_stream(q) for q in qs),
+                             key=lambda t: t[0]):
+            yield Event(*t)
+    finally:
+        for p in procs:
+            if p.is_alive(): p.terminate()
+            p.join()
 
 class BeginEndMatcher:
     """Pair *_begin/*_end events per (rank) into durations.
